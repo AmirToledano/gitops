@@ -1,0 +1,97 @@
+---
+# Source: docker-pj/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: docker-pj-config
+  labels:
+    app: docker-pj
+data:
+  APP_MESSAGE: "Hello from docker-pj - DEV environment (deployed by ArgoCD)"
+  APP_PORT: "8080"
+
+---
+# Source: docker-pj/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: docker-pj
+  labels:
+    app: docker-pj
+spec:
+  type: ClusterIP
+  selector:
+    app: docker-pj
+  ports:
+    - port: 80
+      targetPort: 8080
+      protocol: TCP
+
+---
+# Source: docker-pj/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docker-pj
+  labels:
+    app: docker-pj
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: docker-pj
+  template:
+    metadata:
+      labels:
+        app: docker-pj
+    spec:
+      containers:
+        - name: docker-pj
+          image: "amirtoledano/docker-pj:4"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: docker-pj-config
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            limits:
+              cpu: 200m
+              memory: 128Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+
+---
+# Source: docker-pj/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docker-pj
+  labels:
+    app: docker-pj
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: dev.docker-pj.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: docker-pj
+                port:
+                  number: 80
