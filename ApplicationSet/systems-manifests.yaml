@@ -1,0 +1,55 @@
+# One ApplicationSet for all the systems in this repo.
+# Jenkins (docker-pj repo) renders the Helm chart with `helm template` and commits the
+# plain Kubernetes YAML to: systems/<department>/<env>/<app>.yaml
+# This ApplicationSet turns every such file into an ArgoCD Application.
+#
+# Install once (then ArgoCD keeps everything in sync by itself):
+#   kubectl apply -n argocd -f ApplicationSet/systems-manifests.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: systems-manifests
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/AmirToledano/gitops.git
+        revision: main
+        files:
+          # One file = one Application.
+          # One cluster (minikube) and namespace = department, so only "dev" is deployed.
+          # With a cluster per environment this becomes: systems/*/*/*.yaml
+          - path: "systems/*/dev/*.yaml"
+  # For the file systems/finance/dev/docker-pj.yaml:
+  #   .path.path     = systems/finance/dev
+  #   .path.segments = [systems, finance, dev]
+  #   .path.filename = docker-pj.yaml
+  template:
+    metadata:
+      # -> finance-dev-docker-pj
+      name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{.path.filename | trimSuffix ".yaml" | lower}}'
+      labels:
+        department: '{{index .path.segments 1}}'
+        env: '{{index .path.segments 2}}'
+        app: '{{.path.filename | trimSuffix ".yaml" | lower}}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/AmirToledano/gitops.git
+        targetRevision: main
+        path: '{{.path.path}}'
+        directory:
+          # only this app's file - other apps in the same folder get their own Application
+          include: '{{.path.filename}}'
+      destination:
+        server: https://kubernetes.default.svc
+        # namespace = department (the rendered manifests have no namespace of their own)
+        namespace: '{{index .path.segments 1}}'
+      syncPolicy:
+        automated:
+          prune: true      # deleted from Git -> deleted from the cluster
+          selfHeal: true   # changed by hand in the cluster -> reverted to Git
+        syncOptions:
+          - CreateNamespace=true
