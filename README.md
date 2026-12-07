@@ -10,7 +10,7 @@ Part of the course final project:
 |---|---|
 | [docker-pj](https://github.com/AmirToledano/docker-pj) | App, Dockerfile, Jenkinsfile, Helm chart |
 | **gitops** (this repo) | Rendered manifests per department/environment + the ApplicationSet |
-| Terraform | EC2 `builder` server on AWS (separate repo, in progress) |
+| [terraform-builder](https://github.com/AmirToledano/terraform-builder) | EC2 `builder` server on AWS: Docker + the app, installed and checked automatically |
 
 ## Structure
 
