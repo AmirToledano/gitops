@@ -52,7 +52,7 @@ spec:
     spec:
       containers:
         - name: docker-pj
-          image: "amirtoledano/docker-pj:6"
+          image: "amirtoledano/docker-pj:7"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -65,12 +65,17 @@ spec:
               port: 8080
             initialDelaySeconds: 3
             periodSeconds: 5
+            # Default timeout is 1s. On a busy laptop the answer can take longer,
+            # Kubernetes then thinks the app is dead and restarts it (seen in Grafana).
+            timeoutSeconds: 3
           livenessProbe:
             httpGet:
               path: /health
               port: 8080
             initialDelaySeconds: 5
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             limits:
               cpu: 200m
