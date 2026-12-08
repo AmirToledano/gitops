@@ -52,7 +52,7 @@ spec:
     spec:
       containers:
         - name: docker-pj
-          image: "amirtoledano/docker-pj:5"
+          image: "amirtoledano/docker-pj:6"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
