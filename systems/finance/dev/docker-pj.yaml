@@ -9,7 +9,6 @@ metadata:
 data:
   APP_MESSAGE: "Hello from docker-pj - DEV environment (deployed by ArgoCD)"
   APP_PORT: "8080"
-
 ---
 # Source: docker-pj/templates/service.yaml
 apiVersion: v1
@@ -19,6 +18,8 @@ metadata:
   labels:
     app: docker-pj
 spec:
+  # The Service type is decided in one place only: values.yaml (default ClusterIP,
+  # because traffic from outside comes in through the Ingress).
   type: ClusterIP
   selector:
     app: docker-pj
@@ -26,7 +27,6 @@ spec:
     - port: 80
       targetPort: 8080
       protocol: TCP
-
 ---
 # Source: docker-pj/templates/deployment.yaml
 apiVersion: apps/v1
@@ -44,10 +44,15 @@ spec:
     metadata:
       labels:
         app: docker-pj
+      annotations:
+        # A hash of the ConfigMap: when the config changes, the hash changes,
+        # the pod template changes, and Kubernetes rolls the pods so they read
+        # the new values (pods don't re-read a ConfigMap by themselves).
+        checksum/config: 5d08c20b4006e30057743cb3f0a0b4db021ccaa2d572f97553b452b4347bf60b
     spec:
       containers:
         - name: docker-pj
-          image: "amirtoledano/docker-pj:4"
+          image: "amirtoledano/docker-pj:5"
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -73,7 +78,6 @@ spec:
             requests:
               cpu: 50m
               memory: 64Mi
-
 ---
 # Source: docker-pj/templates/ingress.yaml
 apiVersion: networking.k8s.io/v1
